@@ -1,12 +1,15 @@
 package com.ecommerce.ProductsService.services;
 
 import com.ecommerce.ProductsService.dtos.FakeStoreProductdto;
+import com.ecommerce.ProductsService.exceptions.ProductNotFoundException;
 import com.ecommerce.ProductsService.models.Category;
 import com.ecommerce.ProductsService.models.Product;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -18,21 +21,33 @@ public class FakeStoreProductService implements ProductService {
     }
 
     @Override
-    public Product getProductById(Long id) {
+    public Product getProductById(Long id) throws ProductNotFoundException {
         ResponseEntity<FakeStoreProductdto> fakeStoreProduct = restClient.get()
                 .uri("/products/{id}",id)
                 .retrieve()
                 .toEntity(FakeStoreProductdto.class);
 
         FakeStoreProductdto fakeStoreProductdto = fakeStoreProduct.getBody();
-
-        Product product = convertToProductFromFakestoreProductDto(fakeStoreProductdto);
+        if(fakeStoreProductdto == null) {
+            throw new ProductNotFoundException("Product with the give id not found",id);
+        }
+        Product product  = convertToProductFromFakestoreProductDto(fakeStoreProductdto);
         return product;
     }
 
     @Override
     public List<Product> getAllProducts() {
-        return List.of();
+        ResponseEntity<FakeStoreProductdto[]> fakestoreProducts = restClient.get().uri("/products")
+                .retrieve()
+                .toEntity(FakeStoreProductdto[].class);
+        FakeStoreProductdto[] fakestoreProductsList =  fakestoreProducts.getBody();
+
+        List<Product> products = new ArrayList<>();
+        for( FakeStoreProductdto fakeStoreProduct : fakestoreProductsList){
+            Product product = convertToProductFromFakestoreProductDto(fakeStoreProduct);
+            products.add(product);
+        }
+        return products;
     }
 
     @Override
